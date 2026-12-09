@@ -40,6 +40,7 @@ function App() {
       const { data, error } = await supabase.from('products').select('*').order('created_at', { ascending: false })
       if (!active) return
       if (error) { setNotice('Não foi possível carregar os produtos da base de dados. Confirma a tabela products no Supabase.'); return }
+      if (data.length === 0 && session?.user?.email?.toLowerCase() !== 'jovanygara@gmail.com') return
       if (data.length === 0 && session?.user?.email?.toLowerCase() === 'jovanygara@gmail.com') {
         let legacy = initialProducts
         try { legacy = JSON.parse(localStorage.getItem('garashop_products')) || initialProducts } catch {}

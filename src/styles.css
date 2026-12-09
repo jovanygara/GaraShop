@@ -60,3 +60,6 @@ footer>small{color:#718096}
 @media(max-width:800px){.topbar{background:#fff}}
 
 .auth-panel{max-width:480px}.auth-intro{color:#64748b;font-size:12px;line-height:1.7;margin:-8px 0 20px}.auth-link,.auth-switch button{border:0;background:transparent;color:#1557c0;font-size:12px;font-weight:700;cursor:pointer;padding:8px 0}.auth-switch{color:#64748b;font-size:12px;text-align:center;margin-top:16px}.checkout-form button:disabled,.auth-link:disabled{opacity:.6;cursor:wait}
+
+/* Ações de gestão e conta organizadas */
+.account-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:132px}.account-actions .admin-link,.account-login-button{width:100%;min-height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}.account-login-button{border:1px solid #1557c0;background:#1557c0;color:#fff;padding:10px 14px}.account-login-button:hover{background:#0e449c;border-color:#0e449c}.actions{gap:14px}@media(max-width:800px){.account-actions{min-width:112px}.account-actions .admin-link,.account-login-button{min-height:34px;padding:8px 10px;font-size:11px}}

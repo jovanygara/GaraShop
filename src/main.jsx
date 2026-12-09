@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 
@@ -15,8 +15,8 @@ const initialProducts = [
 const money = value => new Intl.NumberFormat('pt-AO').format(value) + ' Kz'
 
 function App() {
-  const [products, setProducts] = useState(initialProducts)
-  const [cart, setCart] = useState([])
+  const [products, setProducts] = useState(() => { try { return JSON.parse(localStorage.getItem('garashop_products')) || initialProducts } catch { return initialProducts } })
+  const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('garashop_cart')) || [] } catch { return [] } })
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Todas')
   const [showCart, setShowCart] = useState(false)
@@ -24,6 +24,8 @@ function App() {
   const [notice, setNotice] = useState('')
   const [customer, setCustomer] = useState({ name: '', phone: '', address: '', payment: 'Multicaixa Express', delivery: 'Entrega ao domicílio' })
   const [newProduct, setNewProduct] = useState({ name: '', price: '', category: 'Moda', description: '' })
+  useEffect(() => { localStorage.setItem('garashop_products', JSON.stringify(products)) }, [products])
+  useEffect(() => { localStorage.setItem('garashop_cart', JSON.stringify(cart)) }, [cart])
   const categories = ['Todas', 'Eletrónica', 'Moda', 'Calçado', 'Acessórios', 'Casa', 'Beleza', 'Desporto']
   const filtered = useMemo(() => products.filter(p => (category === 'Todas' || p.category === category) && p.name.toLowerCase().includes(search.toLowerCase())), [products, category, search])
   const count = cart.reduce((sum, item) => sum + item.qty, 0)
@@ -37,7 +39,7 @@ function App() {
     const msg = 'Olá! Quero fazer uma encomenda na GaraShop.\n\n' + lines + '\nTotal: ' + money(total) + '\nCliente: ' + customer.name + '\nTelefone: ' + customer.phone + '\nEndereço: ' + (customer.address || 'A combinar') + '\nPagamento: ' + customer.payment + '\nEntrega: ' + customer.delivery
     window.open('https://wa.me/244945933102?text=' + encodeURIComponent(msg), '_blank')
   }
-  const saveProduct = e => { e.preventDefault(); if (!newProduct.name.trim() || Number(newProduct.price) <= 0) return; setProducts(old => [...old, { ...newProduct, id: Date.now(), price: Number(newProduct.price), emoji: '🛍️' }]); setNewProduct({ name: '', price: '', category: 'Moda', description: '' }); setNotice('Produto adicionado nesta sessão.') }
+  const saveProduct = e => { e.preventDefault(); if (!newProduct.name.trim() || Number(newProduct.price) <= 0) return; setProducts(old => [...old, { ...newProduct, id: Date.now(), price: Number(newProduct.price), emoji: '🛍️' }]); setNewProduct({ name: '', price: '', category: 'Moda', description: '' }); setNotice('Produto guardado neste dispositivo.') }
 
   return <div className="app">
     <header className="topbar"><a className="brand" href="#inicio"><span className="brand-mark">G</span><span>Gara<span>Shop</span><small>A SUA LOJA ONLINE</small></span></a><nav><a href="#inicio">Início</a><a href="#produtos">Produtos</a><a href="#sobre">Sobre</a></nav><div className="actions"><button className="admin-link" onClick={() => setShowAdmin(!showAdmin)}>Gestão</button><button className="cart-button" onClick={() => setShowCart(true)}>🛒 <span>Carrinho</span><b>{count}</b></button></div></header>

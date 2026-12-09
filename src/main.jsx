@@ -1,0 +1,50 @@
+import React, { useMemo, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import './styles.css'
+
+const initialProducts = [
+  { id: 1, name: 'T-shirt básica', category: 'Moda', price: 8500, emoji: '👕', description: 'Confortável para o dia a dia.' },
+  { id: 2, name: 'Ténis urbano', category: 'Calçado', price: 24500, emoji: '👟', description: 'Estilo e conforto em cada passo.' },
+  { id: 3, name: 'Relógio clássico', category: 'Acessórios', price: 18000, emoji: '⌚', description: 'Um toque elegante para qualquer ocasião.' },
+  { id: 4, name: 'Mochila diária', category: 'Acessórios', price: 12500, emoji: '🎒', description: 'Espaço para acompanhar a sua rotina.' },
+]
+const money = value => new Intl.NumberFormat('pt-AO').format(value) + ' Kz'
+
+function App() {
+  const [products, setProducts] = useState(initialProducts)
+  const [cart, setCart] = useState([])
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('Todas')
+  const [showCart, setShowCart] = useState(false)
+  const [showAdmin, setShowAdmin] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [customer, setCustomer] = useState({ name: '', phone: '', address: '', payment: 'Multicaixa Express', delivery: 'Entrega ao domicílio' })
+  const [newProduct, setNewProduct] = useState({ name: '', price: '', category: 'Moda', description: '' })
+  const categories = ['Todas', ...new Set(products.map(p => p.category))]
+  const filtered = useMemo(() => products.filter(p => (category === 'Todas' || p.category === category) && p.name.toLowerCase().includes(search.toLowerCase())), [products, category, search])
+  const count = cart.reduce((sum, item) => sum + item.qty, 0)
+  const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0)
+  const add = product => { setCart(old => { const found = old.find(i => i.id === product.id); return found ? old.map(i => i.id === product.id ? { ...i, qty: i.qty + 1 } : i) : [...old, { ...product, qty: 1 }] }); setNotice('Produto adicionado ao carrinho!') }
+  const changeQty = (id, delta) => setCart(old => old.map(i => i.id === id ? { ...i, qty: i.qty + delta } : i).filter(i => i.qty > 0))
+  const checkout = () => {
+    if (!customer.name.trim() || !customer.phone.trim()) { setNotice('Preencha o nome e o telefone para continuar.'); return }
+    if (!cart.length) { setNotice('O carrinho está vazio.'); return }
+    const lines = cart.map(i => '• ' + i.name + ' x' + i.qty + ' — ' + money(i.price * i.qty)).join('\n')
+    const msg = 'Olá! Quero fazer uma encomenda na GaraShop.\n\n' + lines + '\nTotal: ' + money(total) + '\nCliente: ' + customer.name + '\nTelefone: ' + customer.phone + '\nEndereço: ' + (customer.address || 'A combinar') + '\nPagamento: ' + customer.payment + '\nEntrega: ' + customer.delivery
+    window.open('https://wa.me/244945933102?text=' + encodeURIComponent(msg), '_blank')
+  }
+  const saveProduct = e => { e.preventDefault(); if (!newProduct.name.trim() || Number(newProduct.price) <= 0) return; setProducts(old => [...old, { ...newProduct, id: Date.now(), price: Number(newProduct.price), emoji: '🛍️' }]); setNewProduct({ name: '', price: '', category: 'Moda', description: '' }); setNotice('Produto adicionado nesta sessão.') }
+
+  return <div className="app">
+    <header className="topbar"><a className="brand" href="#inicio"><span className="brand-mark">G</span><span>Gara<span>Shop</span><small>A SUA LOJA ONLINE</small></span></a><nav><a href="#inicio">Início</a><a href="#produtos">Produtos</a><a href="#sobre">Sobre</a></nav><div className="actions"><button className="admin-link" onClick={() => setShowAdmin(!showAdmin)}>Gestão</button><button className="cart-button" onClick={() => setShowCart(true)}>🛒 <span>Carrinho</span><b>{count}</b></button></div></header>
+    <main id="inicio"><section className="hero"><div className="hero-copy"><span className="eyebrow">BEM-VINDO À GARASHOP</span><h1>Comprar bem.<br/><em>Viver melhor.</em></h1><p>Encontre os seus produtos favoritos num só lugar. Uma experiência de compra simples, rápida e segura.</p><a className="primary" href="#produtos">Explorar produtos <span>→</span></a><div className="hero-points"><span>✓ Compra simples</span><span>✓ Atendimento WhatsApp</span></div></div><div className="hero-art"><div className="orb orb-one"></div><div className="orb orb-two"></div><div className="bag">G<span>SHOP</span></div><div className="floating f1">✦ Qualidade</div><div className="floating f2">Entrega disponível</div></div></section>
+    <section className="benefits"><div><strong>🚚</strong><span><b>Entrega flexível</b><small>Em casa ou levantamento</small></span></div><div><strong>💳</strong><span><b>Várias formas de pagar</b><small>Transferência e Express</small></span></div><div><strong>💬</strong><span><b>Atendimento direto</b><small>Fale connosco pelo WhatsApp</small></span></div></section>
+    <section className="products-section" id="produtos"><div className="section-head"><div><span className="eyebrow">ESCOLHA O QUE PRECISA</span><h2>Produtos em destaque</h2><p>Descubra a nossa seleção.</p></div><label className="search"><span>⌕</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Pesquisar produto..."/></label></div><div className="filters">{categories.map(c => <button key={c} className={category === c ? 'active' : ''} onClick={() => setCategory(c)}>{c}</button>)}</div><div className="product-grid">{filtered.map(p => <article className="product-card" key={p.id}><div className="product-image"><span>{p.emoji}</span><small>{p.category}</small></div><div className="product-info"><h3>{p.name}</h3><p>{p.description}</p><div className="product-bottom"><strong>{money(p.price)}</strong><button onClick={() => add(p)}>+ Adicionar</button></div></div></article>)}</div>{filtered.length === 0 && <p className="empty">Não encontrámos produtos com essa pesquisa.</p>}</section>
+    <section className="about" id="sobre"><div><span className="eyebrow">GARASHOP</span><h2>A sua próxima compra começa aqui.</h2></div><p>Uma loja online pensada para aproximar bons produtos de bons clientes. Faça o seu pedido e confirme os detalhes com a nossa equipa pelo WhatsApp.</p></section></main>
+    <footer><a className="brand" href="#inicio"><span className="brand-mark">G</span><span>Gara<span>Shop</span><small>A SUA LOJA ONLINE</small></span></a><small>© {new Date().getFullYear()} GaraShop. Todos os direitos reservados.</small></footer>
+    {notice && <div className="toast" onClick={() => setNotice('')}>{notice} <b>×</b></div>}
+    {showCart && <div className="overlay" onClick={() => setShowCart(false)}><aside className="drawer" onClick={e => e.stopPropagation()}><div className="drawer-head"><h2>O seu carrinho</h2><button onClick={() => setShowCart(false)}>×</button></div>{cart.length === 0 ? <p className="empty">Ainda não adicionou produtos.</p> : <>{cart.map(i => <div className="cart-row" key={i.id}><span className="mini-emoji">{i.emoji}</span><div className="cart-details"><b>{i.name}</b><small>{money(i.price)}</small><div className="qty"><button onClick={() => changeQty(i.id, -1)}>−</button><span>{i.qty}</span><button onClick={() => changeQty(i.id, 1)}>+</button></div></div><strong>{money(i.price * i.qty)}</strong></div>)}<div className="total"><span>Total</span><b>{money(total)}</b></div><div className="checkout-form"><h3>Dados para a encomenda</h3><input placeholder="Nome completo *" value={customer.name} onChange={e => setCustomer({...customer, name:e.target.value})}/><input placeholder="Telefone *" value={customer.phone} onChange={e => setCustomer({...customer, phone:e.target.value})}/><input placeholder="Endereço (se entrega ao domicílio)" value={customer.address} onChange={e => setCustomer({...customer, address:e.target.value})}/><label>Pagamento<select value={customer.payment} onChange={e => setCustomer({...customer, payment:e.target.value})}><option>Multicaixa Express</option><option>Transferência bancária</option><option>Pagamento na entrega</option></select></label><label>Entrega<select value={customer.delivery} onChange={e => setCustomer({...customer, delivery:e.target.value})}><option>Entrega ao domicílio</option><option>Levantamento na loja</option></select></label><button className="primary full" onClick={checkout}>Finalizar pelo WhatsApp →</button></div></>}</aside></div>}
+    {showAdmin && <div className="overlay" onClick={() => setShowAdmin(false)}><aside className="drawer" onClick={e => e.stopPropagation()}><div className="drawer-head"><h2>Gestão da loja</h2><button onClick={() => setShowAdmin(false)}>×</button></div><p className="admin-warning">Área demonstrativa. Ainda não tem autenticação nem gravação permanente.</p><h3>Adicionar produto</h3><form className="checkout-form" onSubmit={saveProduct}><input placeholder="Nome do produto" value={newProduct.name} onChange={e => setNewProduct({...newProduct,name:e.target.value})}/><input type="number" min="1" placeholder="Preço em Kz" value={newProduct.price} onChange={e => setNewProduct({...newProduct,price:e.target.value})}/><select value={newProduct.category} onChange={e => setNewProduct({...newProduct,category:e.target.value})}><option>Moda</option><option>Calçado</option><option>Acessórios</option><option>Eletrónica</option><option>Casa</option></select><input placeholder="Descrição" value={newProduct.description} onChange={e => setNewProduct({...newProduct,description:e.target.value})}/><button className="primary full">Adicionar produto</button></form><h3 className="inventory-title">Produtos ({products.length})</h3>{products.map(p => <div className="inventory-row" key={p.id}><span>{p.emoji} {p.name}</span><b>{money(p.price)}</b></div>)}</aside></div>}
+  </div>
+}
+createRoot(document.getElementById('root')).render(<App />)

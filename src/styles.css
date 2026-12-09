@@ -58,3 +58,5 @@ footer>small{color:#718096}
 .admin-warning{background:#fff4d6;color:#805b12}
 .inventory-row{border-bottom-color:#e3ebf5}
 @media(max-width:800px){.topbar{background:#fff}}
+
+.auth-panel{max-width:480px}.auth-intro{color:#64748b;font-size:12px;line-height:1.7;margin:-8px 0 20px}.auth-link,.auth-switch button{border:0;background:transparent;color:#1557c0;font-size:12px;font-weight:700;cursor:pointer;padding:8px 0}.auth-switch{color:#64748b;font-size:12px;text-align:center;margin-top:16px}.checkout-form button:disabled,.auth-link:disabled{opacity:.6;cursor:wait}

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { supabase, supabaseConfigured } from './supabase'
 import './styles.css'
 
 const initialProducts = [
@@ -15,6 +16,11 @@ const initialProducts = [
 const money = value => new Intl.NumberFormat('pt-AO').format(value) + ' Kz'
 
 function App() {
+  const [session, setSession] = useState(null)
+  const [showAuth, setShowAuth] = useState(false)
+  const [authMode, setAuthMode] = useState('login')
+  const [authData, setAuthData] = useState({ name: '', phone: '', email: '', password: '' })
+  const [authBusy, setAuthBusy] = useState(false)
   const [products, setProducts] = useState(() => { try { return JSON.parse(localStorage.getItem('garashop_products')) || initialProducts } catch { return initialProducts } })
   const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('garashop_cart')) || [] } catch { return [] } })
   const [search, setSearch] = useState('')
@@ -27,6 +33,12 @@ function App() {
   const [editingId, setEditingId] = useState(null)
   useEffect(() => { localStorage.setItem('garashop_products', JSON.stringify(products)) }, [products])
   useEffect(() => { localStorage.setItem('garashop_cart', JSON.stringify(cart)) }, [cart])
+  useEffect(() => {
+    if (!supabaseConfigured || !supabase) return
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession))
+    return () => listener.subscription.unsubscribe()
+  }, [])
   const categories = ['Todas', 'Eletrónica', 'Moda', 'Calçado', 'Acessórios', 'Casa', 'Beleza', 'Desporto']
   const filtered = useMemo(() => products.filter(p => (category === 'Todas' || p.category === category) && p.name.toLowerCase().includes(search.toLowerCase())), [products, category, search])
   const count = cart.reduce((sum, item) => sum + item.qty, 0)
@@ -40,19 +52,70 @@ function App() {
     const msg = 'Olá! Quero fazer uma encomenda na GaraShop.\n\n' + lines + '\nTotal: ' + money(total) + '\nCliente: ' + customer.name + '\nTelefone: ' + customer.phone + '\nEndereço: ' + (customer.address || 'A combinar') + '\nPagamento: ' + customer.payment + '\nEntrega: ' + customer.delivery
     window.open('https://wa.me/244945933102?text=' + encodeURIComponent(msg), '_blank')
   }
+  const submitAuth = async e => {
+    e.preventDefault()
+    if (!supabaseConfigured || !supabase) { setNotice('A ligação à autenticação ainda não está configurada.'); return }
+    setAuthBusy(true)
+    try {
+      if (authMode === 'register') {
+        const { data, error } = await supabase.auth.signUp({
+          email: authData.email.trim(),
+          password: authData.password,
+          options: { data: { full_name: authData.name.trim(), phone: authData.phone.trim() }, emailRedirectTo: window.location.origin }
+        })
+        if (error) throw error
+        if (data.session) {
+          setNotice('Conta criada com sucesso!')
+          setShowAuth(false)
+        } else {
+          setNotice('Conta criada. Confirma o teu e-mail para ativar o acesso.')
+          setAuthMode('login')
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: authData.email.trim(), password: authData.password })
+        if (error) throw error
+        setNotice('Sessão iniciada com sucesso!')
+        setShowAuth(false)
+      }
+    } catch (error) {
+      setNotice(error.message || 'Não foi possível concluir a operação.')
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+  const recoverPassword = async () => {
+    if (!supabase || !authData.email.trim()) { setNotice('Escreve primeiro o teu e-mail.'); return }
+    setAuthBusy(true)
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(authData.email.trim(), { redirectTo: window.location.origin })
+      if (error) throw error
+      setNotice('Enviámos um link de recuperação para o teu e-mail.')
+    } catch (error) {
+      setNotice(error.message || 'Não foi possível enviar o link.')
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+  const signOut = async () => {
+    if (!supabase) return
+    const { error } = await supabase.auth.signOut()
+    if (error) setNotice(error.message)
+    else setNotice('Sessão terminada.')
+  }
   const resetProductForm = () => { setNewProduct({ name: '', price: '', category: 'Moda', description: '' }); setEditingId(null) }
   const startEditProduct = product => { setNewProduct({ name: product.name, price: String(product.price), category: product.category, description: product.description || '' }); setEditingId(product.id) }
   const deleteProduct = id => { if (!window.confirm('Tens a certeza de que queres eliminar este produto?')) return; setProducts(old => old.filter(p => p.id !== id)); setCart(old => old.filter(item => item.id !== id)); if (editingId === id) resetProductForm(); setNotice('Produto eliminado.') }
   const saveProduct = e => { e.preventDefault(); if (!newProduct.name.trim() || Number(newProduct.price) <= 0) { setNotice('Preenche o nome e um preço válido.'); return }; if (editingId !== null) { setProducts(old => old.map(p => p.id === editingId ? { ...p, ...newProduct, price: Number(newProduct.price) } : p)); setNotice('Produto atualizado neste dispositivo.') } else { setProducts(old => [...old, { ...newProduct, id: Date.now(), price: Number(newProduct.price), emoji: '🛍️' }]); setNotice('Produto guardado neste dispositivo.') }; resetProductForm() }
 
   return <div className="app">
-    <header className="topbar"><a className="brand" href="#inicio"><span className="brand-mark">G</span><span>Gara<span>Shop</span><small>A SUA LOJA ONLINE</small></span></a><nav><a href="#inicio">Início</a><a href="#produtos">Produtos</a><a href="#sobre">Sobre</a></nav><div className="actions"><button className="admin-link" onClick={() => setShowAdmin(!showAdmin)}>Gestão</button><button className="cart-button" onClick={() => setShowCart(true)}>🛒 <span>Carrinho</span><b>{count}</b></button></div></header>
+    <header className="topbar"><a className="brand" href="#inicio"><span className="brand-mark">G</span><span>Gara<span>Shop</span><small>A SUA LOJA ONLINE</small></span></a><nav><a href="#inicio">Início</a><a href="#produtos">Produtos</a><a href="#sobre">Sobre</a></nav><div className="actions">{session ? <><button className="admin-link" onClick={signOut}>Sair</button><button className="admin-link" onClick={() => setShowAuth(true)}>{session.user.user_metadata?.full_name || 'Minha conta'}</button></> : <button className="admin-link" onClick={() => { setAuthMode('login'); setShowAuth(true) }}>Entrar / Criar conta</button>}<button className="admin-link" onClick={() => setShowAdmin(!showAdmin)}>Gestão</button><button className="cart-button" onClick={() => setShowCart(true)}>🛒 <span>Carrinho</span><b>{count}</b></button></div></header>
     <main id="inicio"><section className="hero"><div className="hero-copy"><span className="eyebrow">BEM-VINDO À GARASHOP</span><h1>Comprar bem.<br/><em>Viver melhor.</em></h1><p>Encontre os seus produtos favoritos num só lugar. Uma experiência de compra simples, rápida e segura.</p><a className="primary" href="#produtos">Explorar produtos <span>→</span></a><div className="hero-points"><span>✓ Compra simples</span><span>✓ Atendimento WhatsApp</span></div></div><div className="hero-art"><div className="orb orb-one"></div><div className="orb orb-two"></div><div className="bag">G<span>SHOP</span></div><div className="floating f1">✦ Qualidade</div><div className="floating f2">Entrega disponível</div></div></section>
     <section className="benefits"><div><strong>🚚</strong><span><b>Entrega flexível</b><small>Em casa ou levantamento</small></span></div><div><strong>💳</strong><span><b>Várias formas de pagar</b><small>Transferência e Express</small></span></div><div><strong>💬</strong><span><b>Atendimento direto</b><small>Fale connosco pelo WhatsApp</small></span></div></section>
     <section className="products-section" id="produtos"><div className="section-head"><div><span className="eyebrow">ESCOLHA O QUE PRECISA</span><h2>Produtos em destaque</h2><p>Descubra a nossa seleção.</p></div><label className="search"><span>⌕</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Pesquisar produto..."/></label></div><div className="filters">{categories.map(c => <button key={c} className={category === c ? 'active' : ''} onClick={() => setCategory(c)}>{c}</button>)}</div><div className="product-grid">{filtered.map(p => <article className="product-card" key={p.id}><div className="product-image"><span>{p.emoji}</span><small>{p.category}</small></div><div className="product-info"><h3>{p.name}</h3><p>{p.description}</p><div className="product-bottom"><strong>{money(p.price)}</strong><button onClick={() => add(p)}>+ Adicionar</button></div></div></article>)}</div>{filtered.length === 0 && <p className="empty">Não encontrámos produtos com essa pesquisa.</p>}</section>
     <section className="about" id="sobre"><div><span className="eyebrow">GARASHOP</span><h2>A sua próxima compra começa aqui.</h2></div><p>Uma loja online pensada para aproximar bons produtos de bons clientes. Faça o seu pedido e confirme os detalhes com a nossa equipa pelo WhatsApp.</p></section></main>
     <footer><a className="brand" href="#inicio"><span className="brand-mark">G</span><span>Gara<span>Shop</span><small>A SUA LOJA ONLINE</small></span></a><small>© {new Date().getFullYear()} GaraShop. Todos os direitos reservados.</small></footer>
     {notice && <div className="toast" onClick={() => setNotice('')}>{notice} <b>×</b></div>}
+    {showAuth && <div className="overlay" onClick={() => setShowAuth(false)}><aside className="drawer auth-panel" onClick={e => e.stopPropagation()}><div className="drawer-head"><h2>{authMode === 'register' ? 'Criar conta' : 'Entrar na GaraShop'}</h2><button onClick={() => setShowAuth(false)}>×</button></div><p className="auth-intro">Acede à tua conta ou cria uma nova para a tua experiência GaraShop.</p><form className="checkout-form" onSubmit={submitAuth}>{authMode === 'register' && <><input required placeholder="Nome completo" value={authData.name} onChange={e => setAuthData({...authData,name:e.target.value})}/><input required placeholder="Telefone" value={authData.phone} onChange={e => setAuthData({...authData,phone:e.target.value})}/></>}<input required type="email" placeholder="E-mail" value={authData.email} onChange={e => setAuthData({...authData,email:e.target.value})}/><input required minLength="6" type="password" placeholder="Palavra-passe (mínimo 6 caracteres)" value={authData.password} onChange={e => setAuthData({...authData,password:e.target.value})}/><button className="primary full" disabled={authBusy}>{authBusy ? 'Aguarda...' : authMode === 'register' ? 'Criar conta' : 'Entrar'}</button></form>{authMode === 'login' && <button className="auth-link" onClick={recoverPassword} disabled={authBusy}>Esqueci-me da palavra-passe</button>}<p className="auth-switch">{authMode === 'register' ? 'Já tens conta?' : 'Ainda não tens conta?'} <button onClick={() => setAuthMode(authMode === 'register' ? 'login' : 'register')}>{authMode === 'register' ? 'Entrar' : 'Criar conta'}</button></p></aside></div>}
     {showCart && <div className="overlay" onClick={() => setShowCart(false)}><aside className="drawer" onClick={e => e.stopPropagation()}><div className="drawer-head"><h2>O seu carrinho</h2><button onClick={() => setShowCart(false)}>×</button></div>{cart.length === 0 ? <p className="empty">Ainda não adicionou produtos.</p> : <>{cart.map(i => <div className="cart-row" key={i.id}><span className="mini-emoji">{i.emoji}</span><div className="cart-details"><b>{i.name}</b><small>{money(i.price)}</small><div className="qty"><button onClick={() => changeQty(i.id, -1)}>−</button><span>{i.qty}</span><button onClick={() => changeQty(i.id, 1)}>+</button></div></div><strong>{money(i.price * i.qty)}</strong></div>)}<div className="total"><span>Total</span><b>{money(total)}</b></div><div className="checkout-form"><h3>Dados para a encomenda</h3><input placeholder="Nome completo *" value={customer.name} onChange={e => setCustomer({...customer, name:e.target.value})}/><input placeholder="Telefone *" value={customer.phone} onChange={e => setCustomer({...customer, phone:e.target.value})}/><input placeholder="Endereço (se entrega ao domicílio)" value={customer.address} onChange={e => setCustomer({...customer, address:e.target.value})}/><label>Pagamento<select value={customer.payment} onChange={e => setCustomer({...customer, payment:e.target.value})}><option>Multicaixa Express</option><option>Transferência bancária</option><option>Pagamento na entrega</option></select></label><label>Entrega<select value={customer.delivery} onChange={e => setCustomer({...customer, delivery:e.target.value})}><option>Entrega ao domicílio</option><option>Levantamento na loja</option></select></label><button className="primary full" onClick={checkout}>Finalizar pelo WhatsApp →</button></div></>}</aside></div>}
     {showAdmin && <div className="overlay" onClick={() => setShowAdmin(false)}><aside className="drawer" onClick={e => e.stopPropagation()}><div className="drawer-head"><h2>Gestão da loja</h2><button onClick={() => setShowAdmin(false)}>×</button></div><p className="admin-warning">Área demonstrativa. Ainda não tem autenticação nem gravação permanente.</p><h3>{editingId !== null ? "Editar produto" : "Adicionar produto"}</h3><form className="checkout-form" onSubmit={saveProduct}><input placeholder="Nome do produto" value={newProduct.name} onChange={e => setNewProduct({...newProduct,name:e.target.value})}/><input type="number" min="1" placeholder="Preço em Kz" value={newProduct.price} onChange={e => setNewProduct({...newProduct,price:e.target.value})}/><select value={newProduct.category} onChange={e => setNewProduct({...newProduct,category:e.target.value})}><option>Eletrónica</option><option>Moda</option><option>Calçado</option><option>Acessórios</option><option>Casa</option><option>Beleza</option><option>Desporto</option></select><input placeholder="Descrição" value={newProduct.description} onChange={e => setNewProduct({...newProduct,description:e.target.value})}/><button className="primary full">{editingId !== null ? "Guardar alterações" : "Adicionar produto"}</button>{editingId !== null && <button type="button" className="full" onClick={resetProductForm}>Cancelar edição</button>}</form><h3 className="inventory-title">Produtos ({products.length})</h3>{products.map(p => <div className="inventory-row" key={p.id}><span>{p.emoji} {p.name} <small>{money(p.price)}</small></span><div className="inventory-actions"><button type="button" onClick={() => startEditProduct(p)}>Editar</button><button type="button" onClick={() => deleteProduct(p.id)}>Eliminar</button></div></div>)}</aside></div>}
   </div>

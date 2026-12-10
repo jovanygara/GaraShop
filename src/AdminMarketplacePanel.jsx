@@ -47,7 +47,7 @@ export default function AdminMarketplacePanel({ onNotice }) {
     <form className="commission-form" onSubmit={saveCommission}>
       <label>Comissão da GaraShop (%)<input type="number" min="0" max="30" step="0.01" value={commission} onChange={e => setCommission(e.target.value)} /></label>
       <button className="primary" disabled={saving}>{saving ? 'A guardar...' : 'Guardar comissão'}</button>
-      <small>Comissão configurada: {commission}% por venda. O cálculo e o registo por encomenda serão ligados na próxima etapa.</small>
+      <small>Comissão configurada: {commission}% por venda. O valor é guardado em cada encomenda registada.</small>
     </form>
     <h4>Pedidos de abertura de loja</h4>
     {loading ? <p className="empty">A carregar...</p> : sellers.length === 0 ? <p className="empty">Ainda não existem pedidos de loja.</p> : sellers.map(seller => <article className="seller-request" key={seller.user_id}>

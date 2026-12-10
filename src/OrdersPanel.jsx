@@ -33,7 +33,7 @@ export default function OrdersPanel({ onNotice }) {
     <div className="orders-heading"><h3>Encomendas recebidas</h3><button type="button" onClick={loadOrders}>Atualizar</button></div>
     {loading ? <p className="empty">A carregar encomendas...</p> : orders.length === 0 ? <p className="empty">Ainda não existem encomendas registadas.</p> : orders.map(order => (
       <article className="order-card" key={order.id}>
-        <div className="order-top"><b>Pedido #{order.id.slice(0, 8).toUpperCase()}</b><span>{new Date(order.created_at).toLocaleString('pt-AO')}</span></div>
+        <div className="order-top"><b>Pedido #{String(order.id).slice(0, 8).toUpperCase()}</b><span>{new Date(order.created_at).toLocaleString('pt-AO')}</span></div>
         <p><b>Cliente:</b> {order.customer_name} · {order.customer_phone}</p>
         <p><b>Entrega:</b> {order.delivery_method} — {order.delivery_address || 'A combinar'}</p>
         <p><b>Pagamento:</b> {order.payment_method}</p>
@@ -41,7 +41,7 @@ export default function OrdersPanel({ onNotice }) {
         <div className="order-total"><span>Total: {money(order.total)}</span><b>Comissão ({order.commission_rate}%): {money(order.commission_amount)}</b></div>
         <label className="order-status">Estado
           <select value={order.status} disabled={busyId === order.id} onChange={e => updateStatus(order, e.target.value)}>
-            <option>Nova</option><option>Em processamento</option><option>Concluída</option><option>Cancelada</option>
+            <option>Recebida</option><option>Em preparação</option><option>Enviada</option><option>Concluída</option><option>Cancelada</option>
           </select>
         </label>
       </article>

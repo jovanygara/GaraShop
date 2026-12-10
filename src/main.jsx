@@ -77,10 +77,10 @@ function App() {
     window.open('https://wa.me/244945933102?text=' + encodeURIComponent(msg), '_blank')
   }
   const normalizeAngolaPhone = value => {
-    const cleaned = value.trim().replace(/[\\s().-]/g, '')
+    const cleaned = value.trim().replace(/[\s().-]/g, '')
     if (cleaned.startsWith('+')) return cleaned
     if (cleaned.startsWith('244')) return '+' + cleaned
-    if (/^9\\d{8}$/.test(cleaned)) return '+244' + cleaned
+    if (/^9\d{8}$/.test(cleaned)) return '+244' + cleaned
     return cleaned
   }
   const submitAuth = async e => {
@@ -90,7 +90,7 @@ function App() {
     try {
       if (authMode === 'register') {
         const phone = normalizeAngolaPhone(authData.phone)
-        if (!/^\\+2449\\d{8}$/.test(phone)) throw new Error('Introduz um número angolano válido, por exemplo 923456789 ou +244923456789.')
+        if (!/^\+2449\d{8}$/.test(phone)) throw new Error('Introduz um número angolano válido, por exemplo 923456789 ou +244923456789.')
         const { data, error } = await supabase.auth.signUp({
           phone,
           password: authData.password,

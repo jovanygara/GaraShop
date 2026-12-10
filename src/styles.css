@@ -92,3 +92,16 @@ footer>small{color:#718096}
 .seller-request small{font-size:10px;color:#718096;overflow-wrap:anywhere}
 .seller-request span{font-size:10px;font-weight:800;color:#9a6a0a}
 .seller-request-actions button{border:1px solid #1557c0;background:#e7f0fc;color:#1557c0;border-radius:6px;padding:8px 9px;font-size:10px;font-weight:800}
+
+.orders-panel{margin:22px 0;padding:16px;border:1px solid #dce6f2;border-radius:10px;background:#f7faff}
+.orders-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.orders-heading h3{margin:0;color:#172b4d}
+.orders-heading button{border:1px solid #1557c0;background:#e7f0fc;color:#1557c0;border-radius:6px;padding:8px 10px;font-size:11px;font-weight:800}
+.order-card{margin-top:13px;padding:13px;border:1px solid #dce6f2;border-radius:8px;background:#fff;color:#172b4d}
+.order-top,.order-items>div,.order-total{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.order-top b{font-size:12px}.order-top span,.order-card p{font-size:10px;color:#64748b}
+.order-card p{line-height:1.5;margin:8px 0}.order-items{border-top:1px solid #e3ebf5;border-bottom:1px solid #e3ebf5;padding:8px 0;margin:9px 0;display:grid;gap:7px}
+.order-items>div{font-size:10px;color:#52647d}.order-items b{color:#172b4d}
+.order-total{font-size:10px;flex-wrap:wrap;margin:10px 0;color:#1557c0;font-weight:800}
+.order-status{display:grid;gap:5px;font-size:10px;color:#52647d}
+.order-status select{padding:9px;border:1px solid #cbd8e8;border-radius:6px;background:#f7faff;color:#172b4d}

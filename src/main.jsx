@@ -76,27 +76,40 @@ function App() {
     const msg = 'Olá! Quero fazer uma encomenda na GaraShop.\n\n' + lines + '\nTotal: ' + money(total) + '\nCliente: ' + customer.name + '\nTelefone: ' + customer.phone + '\nEndereço: ' + (customer.address || 'A combinar') + '\nPagamento: ' + customer.payment + '\nEntrega: ' + customer.delivery
     window.open('https://wa.me/244945933102?text=' + encodeURIComponent(msg), '_blank')
   }
+  const normalizeAngolaPhone = value => {
+    const cleaned = value.trim().replace(/[\\s().-]/g, '')
+    if (cleaned.startsWith('+')) return cleaned
+    if (cleaned.startsWith('244')) return '+' + cleaned
+    if (/^9\\d{8}$/.test(cleaned)) return '+244' + cleaned
+    return cleaned
+  }
   const submitAuth = async e => {
     e.preventDefault()
     if (!supabaseConfigured || !supabase) { setNotice('A ligação à autenticação ainda não está configurada.'); return }
     setAuthBusy(true)
     try {
       if (authMode === 'register') {
+        const phone = normalizeAngolaPhone(authData.phone)
+        if (!/^\\+2449\\d{8}$/.test(phone)) throw new Error('Introduz um número angolano válido, por exemplo 923456789 ou +244923456789.')
         const { data, error } = await supabase.auth.signUp({
-          email: authData.email.trim(),
+          phone,
           password: authData.password,
-          options: { data: { full_name: authData.name.trim(), phone: authData.phone.trim() }, emailRedirectTo: window.location.origin }
+          options: { data: { full_name: authData.name.trim(), phone } }
         })
         if (error) throw error
         if (data.session) {
-          setNotice('Conta criada com sucesso!')
+          setNotice('Conta criada com sucesso! Já podes entrar com o teu número.')
           setShowAuth(false)
         } else {
-          setNotice('Conta criada. Confirma o teu e-mail para ativar o acesso.')
+          setNotice('Conta criada. A confirmação por SMS ainda está ativa no Supabase; desativa-a para permitir o cadastro sem SMS.')
           setAuthMode('login')
         }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: authData.email.trim(), password: authData.password })
+        const identifier = authData.email.trim()
+        const credentials = identifier.includes('@')
+          ? { email: identifier, password: authData.password }
+          : { phone: normalizeAngolaPhone(identifier), password: authData.password }
+        const { error } = await supabase.auth.signInWithPassword(credentials)
         if (error) throw error
         setNotice('Sessão iniciada com sucesso!')
         setShowAuth(false)
@@ -158,7 +171,7 @@ function App() {
     <section className="about" id="sobre"><div><span className="eyebrow">GARASHOP</span><h2>A sua próxima compra começa aqui.</h2></div><p>Uma loja online pensada para aproximar bons produtos de bons clientes. Faça o seu pedido e confirme os detalhes com a nossa equipa pelo WhatsApp.</p></section></main>
     <footer><a className="brand" href="#inicio"><span className="brand-mark">G</span><span>Gara<span>Shop</span><small>A SUA LOJA ONLINE</small></span></a><small>© {new Date().getFullYear()} GaraShop. Todos os direitos reservados.</small></footer>
     {notice && <div className="toast" onClick={() => setNotice('')}>{notice} <b>×</b></div>}
-    {showAuth && <div className="overlay" onClick={() => setShowAuth(false)}><aside className="drawer auth-panel" onClick={e => e.stopPropagation()}><div className="drawer-head"><h2>{authMode === 'register' ? 'Criar conta' : 'Entrar na GaraShop'}</h2><button onClick={() => setShowAuth(false)}>×</button></div><p className="auth-intro">Acede à tua conta ou cria uma nova para a tua experiência GaraShop.</p><form className="checkout-form" onSubmit={submitAuth}>{authMode === 'register' && <><input required placeholder="Nome completo" value={authData.name} onChange={e => setAuthData({...authData,name:e.target.value})}/><input required placeholder="Telefone" value={authData.phone} onChange={e => setAuthData({...authData,phone:e.target.value})}/></>}<input required type="email" placeholder="E-mail" value={authData.email} onChange={e => setAuthData({...authData,email:e.target.value})}/><input required minLength="6" type="password" placeholder="Palavra-passe (mínimo 6 caracteres)" value={authData.password} onChange={e => setAuthData({...authData,password:e.target.value})}/><button className="primary full" disabled={authBusy}>{authBusy ? 'Aguarda...' : authMode === 'register' ? 'Criar conta' : 'Entrar'}</button></form>{authMode === 'login' && <button className="auth-link" onClick={recoverPassword} disabled={authBusy}>Esqueci-me da palavra-passe</button>}<p className="auth-switch">{authMode === 'register' ? 'Já tens conta?' : 'Ainda não tens conta?'} <button onClick={() => setAuthMode(authMode === 'register' ? 'login' : 'register')}>{authMode === 'register' ? 'Entrar' : 'Criar conta'}</button></p></aside></div>}
+    {showAuth && <div className="overlay" onClick={() => setShowAuth(false)}><aside className="drawer auth-panel" onClick={e => e.stopPropagation()}><div className="drawer-head"><h2>{authMode === 'register' ? 'Criar conta' : 'Entrar na GaraShop'}</h2><button onClick={() => setShowAuth(false)}>×</button></div><p className="auth-intro">Cria a tua conta com o número de telemóvel. Se já tinhas uma conta antiga, podes entrar com o e-mail ou telefone.</p><form className="checkout-form" onSubmit={submitAuth}>{authMode === 'register' && <><input required placeholder="Nome completo" value={authData.name} onChange={e => setAuthData({...authData,name:e.target.value})}/><input required type="tel" inputMode="tel" placeholder="Telefone (ex.: 923456789)" value={authData.phone} onChange={e => setAuthData({...authData,phone:e.target.value})}/></>}{authMode === 'login' && <input required type="text" inputMode="tel" placeholder="Número de telefone ou e-mail da conta antiga" value={authData.email} onChange={e => setAuthData({...authData,email:e.target.value})}/>}<input required minLength="6" type="password" placeholder="Palavra-passe (mínimo 6 caracteres)" value={authData.password} onChange={e => setAuthData({...authData,password:e.target.value})}/><button className="primary full" disabled={authBusy}>{authBusy ? 'Aguarda...' : authMode === 'register' ? 'Criar conta' : 'Entrar'}</button></form>{authMode === 'login' && <button className="auth-link" onClick={recoverPassword} disabled={authBusy}>Esqueci-me da palavra-passe</button>}<p className="auth-switch">{authMode === 'register' ? 'Já tens conta?' : 'Ainda não tens conta?'} <button onClick={() => setAuthMode(authMode === 'register' ? 'login' : 'register')}>{authMode === 'register' ? 'Entrar' : 'Criar conta'}</button></p></aside></div>}
     {showCart && <div className="overlay" onClick={() => setShowCart(false)}><aside className="drawer" onClick={e => e.stopPropagation()}><div className="drawer-head"><h2>O seu carrinho</h2><button onClick={() => setShowCart(false)}>×</button></div>{cart.length === 0 ? <p className="empty">Ainda não adicionou produtos.</p> : <>{cart.map(i => <div className="cart-row" key={i.id}><span className="mini-emoji">{i.emoji}</span><div className="cart-details"><b>{i.name}</b><small>{money(i.price)}</small><div className="qty"><button onClick={() => changeQty(i.id, -1)}>−</button><span>{i.qty}</span><button onClick={() => changeQty(i.id, 1)}>+</button></div></div><strong>{money(i.price * i.qty)}</strong></div>)}<div className="total"><span>Total</span><b>{money(total)}</b></div><div className="checkout-form"><h3>Dados para a encomenda</h3><input placeholder="Nome completo *" value={customer.name} onChange={e => setCustomer({...customer, name:e.target.value})}/><input placeholder="Telefone *" value={customer.phone} onChange={e => setCustomer({...customer, phone:e.target.value})}/><input placeholder="Endereço (se entrega ao domicílio)" value={customer.address} onChange={e => setCustomer({...customer, address:e.target.value})}/><label>Pagamento<select value={customer.payment} onChange={e => setCustomer({...customer, payment:e.target.value})}><option>Multicaixa Express</option><option>Transferência bancária</option><option>Pagamento na entrega</option></select></label><label>Entrega<select value={customer.delivery} onChange={e => setCustomer({...customer, delivery:e.target.value})}><option>Entrega ao domicílio</option><option>Levantamento na loja</option></select></label><button className="primary full" onClick={checkout}>Finalizar pelo WhatsApp →</button></div></>}</aside></div>}
     {showAdmin && isAdmin && <div className="overlay" onClick={() => setShowAdmin(false)}><aside className="drawer" onClick={e => e.stopPropagation()}><div className="drawer-head"><h2>Gestão da loja</h2><button onClick={() => setShowAdmin(false)}>×</button></div><p className="admin-warning">Produtos guardados na base de dados da GaraShop. A gestão está disponível apenas para a conta administradora.</p><h3>{editingId !== null ? "Editar produto" : "Adicionar produto"}</h3><form className="checkout-form" onSubmit={saveProduct}><input placeholder="Nome do produto" value={newProduct.name} onChange={e => setNewProduct({...newProduct,name:e.target.value})}/><input type="number" min="1" placeholder="Preço em Kz" value={newProduct.price} onChange={e => setNewProduct({...newProduct,price:e.target.value})}/><select value={newProduct.category} onChange={e => setNewProduct({...newProduct,category:e.target.value})}><option>Eletrónica</option><option>Moda</option><option>Calçado</option><option>Acessórios</option><option>Casa</option><option>Beleza</option><option>Desporto</option></select><input placeholder="Descrição" value={newProduct.description} onChange={e => setNewProduct({...newProduct,description:e.target.value})}/><button className="primary full">{editingId !== null ? "Guardar alterações" : "Adicionar produto"}</button>{editingId !== null && <button type="button" className="full" onClick={resetProductForm}>Cancelar edição</button>}</form><h3 className="inventory-title">Produtos ({products.length})</h3>{products.map(p => <div className="inventory-row" key={p.id}><span>{p.emoji} {p.name} <small>{money(p.price)}</small></span><div className="inventory-actions"><button type="button" onClick={() => startEditProduct(p)}>Editar</button><button type="button" onClick={() => deleteProduct(p.id)}>Eliminar</button></div></div>)}</aside></div>}
   </div>

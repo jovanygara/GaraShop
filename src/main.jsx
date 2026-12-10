@@ -93,6 +93,7 @@ function App() {
       if (settingsError) throw settingsError
       const rate = Number(settings.commission_rate || 0)
       const { error: orderError } = await supabase.from('orders').insert({
+        user_id: session?.user?.id || null,
         customer_name: customer.name.trim(),
         customer_phone: customer.phone.trim(),
         delivery_address: customer.address.trim(),

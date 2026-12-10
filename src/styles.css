@@ -65,3 +65,15 @@ footer>small{color:#718096}
 .account-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:132px}.account-actions .admin-link,.account-login-button{width:100%;min-height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}.account-login-button{border:1px solid #1557c0;background:#1557c0;color:#fff;padding:10px 14px}.account-login-button:hover{background:#0e449c;border-color:#0e449c}.actions{gap:14px}@media(max-width:800px){.account-actions{min-width:112px}.account-actions .admin-link,.account-login-button{min-height:34px;padding:8px 10px;font-size:11px}}
 
 .hero-copy>.primary{margin-right:10px}.hero-cart-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 16px;border:1px solid #1557c0;border-radius:8px;background:#fff;color:#1557c0;font-size:13px;font-weight:800;cursor:pointer}.hero-cart-button b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:20px;background:#e7f0fc;color:#1557c0;font-size:11px}@media(max-width:420px){.hero-copy>.primary{margin-bottom:10px}.hero-cart-button{padding:12px 13px;font-size:12px}}
+
+/* Área dos vendedores */
+.vendor-panel textarea{width:100%;min-height:88px;resize:vertical;padding:12px;background:#f7faff;border:1px solid #cbd8e8;border-radius:7px;color:#172b4d;font:inherit;font-size:12px;outline:none}
+.seller-status{display:grid;gap:8px;padding:16px;margin:10px 0 22px;border:1px solid #dce6f2;border-radius:10px;background:#f4f8ff}
+.seller-status>b{font-size:17px;color:#172b4d}
+.seller-status>span{font-size:11px;font-weight:800}
+.seller-status .approved{color:#16834b}
+.seller-status .pending{color:#9a6a0a}
+.seller-status small{font-size:11px;color:#64748b;line-height:1.6}
+.inventory-actions{display:flex;gap:6px}
+.inventory-actions button{border:1px solid #cbd8e8;background:#f7faff;color:#1557c0;border-radius:6px;padding:6px 8px;font-size:10px;font-weight:700}
+.vendor-panel .checkout-form label{display:grid;gap:7px;color:#52647d;font-size:11px}

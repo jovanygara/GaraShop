@@ -502,3 +502,14 @@ footer{box-shadow:0 -8px 28px rgba(24,56,99,.025)}
   .bag,.f1,.f2{animation:none!important}
   .product-card,.product-image>span{transition:none!important}
 }
+
+/* GARA CENTRAL — temas dinâmicos configuráveis */
+:root{--gs-dynamic-primary:#155fc0;--gs-dynamic-bg:#f5f8fc;--gs-dynamic-surface:#fff;--gs-dynamic-text:#172b4d;--gs-dynamic-soft:#eaf2ff}
+body,.app{background:var(--gs-dynamic-bg)!important;color:var(--gs-dynamic-text)!important}
+.topbar,footer,.benefits,.product-card,.drawer{background:var(--gs-dynamic-surface)!important;color:var(--gs-dynamic-text)!important}
+.brand>span:last-child>span,.eyebrow,.hero h1 em,.product-bottom strong,.cart-row>strong,.total b,.inventory-row b{color:var(--gs-dynamic-primary)!important}
+.brand-mark,.primary,.filters button.active,.toast{background:var(--gs-dynamic-primary)!important;border-color:var(--gs-dynamic-primary)!important;color:#fff!important}
+.admin-link,.hero-cart-button,.product-bottom button,.qty button,.filters button{border-color:var(--gs-dynamic-primary)!important;color:var(--gs-dynamic-primary)!important;background:var(--gs-dynamic-soft)!important}
+.hero{background:radial-gradient(ellipse at 77% 48%,color-mix(in srgb,var(--gs-dynamic-primary) 16%,var(--gs-dynamic-bg)),var(--gs-dynamic-bg) 70%)!important}
+.section-head h2,.about h2,.product-info h3,.drawer-head h2,.drawer h3{color:var(--gs-dynamic-text)!important}
+.product-card,.benefits,.about{border-color:color-mix(in srgb,var(--gs-dynamic-primary) 18%,#dce6f2)!important}
